@@ -92,9 +92,18 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=u
   '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4', '.png': 'image/png',
   '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webm': 'video/webm' };
 
+// 静态资源白名单：只暴露前端文件，server.mjs / package.json / .git / node_modules / www 一律不对外
+const PUBLIC_FILES = ['/index.html', '/manifest.webmanifest', '/sw.js', '/demo-data.json'];
+const PUBLIC_DIRS = ['/css/', '/js/', '/assets/'];
+
+function isPublicPath(rel) {
+  return PUBLIC_FILES.indexOf(rel) >= 0 || PUBLIC_DIRS.some(function (d) { return rel.indexOf(d) === 0; });
+}
+
 function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
+  if (!isPublicPath(rel)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not Found'); return; }
   const file = path.resolve(ROOT, '.' + rel);
   if (!file.startsWith(ROOT)) { res.writeHead(403); res.end('Forbidden'); return; }
   fs.stat(file, function (err, stat) {

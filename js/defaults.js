@@ -35,9 +35,14 @@
       media: DEMO_MEDIA.ocean, mimeType: 'video/mp4', format: 'mp4',
       theme: 'ocean', drm: false, hasVideo: true,
       candidates: [
-        { url: 'https://m.example.com/media/ep1024/1080p.mp4', mimeType: 'video/mp4', source: 'video.currentSrc', score: 96 },
-        { url: 'https://cdn.example.com/hls/ep1024/master.m3u8', mimeType: 'application/vnd.apple.mpegurl', source: 'resourceTiming', score: 84 },
-        { url: 'blob:https://m.example.com/9a31-4f0c', mimeType: 'video/mp4', source: 'mse.blob', score: 61 }
+        { title: '正片 · 1080P', url: 'https://m.example.com/media/ep1024/1080p.mp4', mimeType: 'video/mp4', source: 'video.currentSrc', score: 96,
+          kind: 'page', quality: '1080P', playbackMedia: DEMO_MEDIA.ocean, durationMs: 2730000 },
+        { title: '正片 · 720P 备份', url: 'https://cdn.example.com/hls/ep1024/720p.mp4', mimeType: 'video/mp4', source: 'video.source', score: 84,
+          kind: 'direct', quality: '720P', playbackMedia: DEMO_MEDIA.ocean, durationMs: 2730000 },
+        { title: '内嵌播放器 · 预告片', url: 'https://player.example.com/embed/ep1024/preview.m3u8', mimeType: 'application/vnd.apple.mpegurl', source: 'iframe.embed', score: 76,
+          kind: 'embed', quality: '720P', playbackMedia: DEMO_MEDIA.ocean, durationMs: 96000 },
+        { title: 'MSE 解析备份流', url: 'blob:https://m.example.com/9a31-4f0c', mimeType: 'video/mp4', source: 'mse.blob', score: 61,
+          kind: 'mse', quality: '自动', playbackMedia: DEMO_MEDIA.ocean, durationMs: 2730000 }
       ],
       chips: ['网页内播放', '1080P', '已嗅探到视频']
     },
@@ -49,8 +54,12 @@
       media: DEMO_MEDIA.lecture, mimeType: 'application/vnd.apple.mpegurl', format: 'm3u8',
       theme: 'lecture', drm: false, hasVideo: true,
       candidates: [
-        { url: 'https://vod.example.com/lecture88/index.m3u8', mimeType: 'application/vnd.apple.mpegurl', source: 'resourceTiming', score: 94 },
-        { url: 'https://vod.example.com/lecture88/720p.mp4', mimeType: 'video/mp4', source: 'video.source', score: 78 }
+        { title: '现代物理学导论 · 第 3 讲', url: 'https://vod.example.com/lecture88/index.m3u8', mimeType: 'application/vnd.apple.mpegurl', source: 'resourceTiming', score: 94,
+          kind: 'page', quality: '1080P', playbackMedia: DEMO_MEDIA.lecture, durationMs: 1935000 },
+        { title: '第 3 讲 · 720P 备份', url: 'https://vod.example.com/lecture88/720p.mp4', mimeType: 'video/mp4', source: 'video.source', score: 78,
+          kind: 'direct', quality: '720P', playbackMedia: DEMO_MEDIA.lecture, durationMs: 1935000 },
+        { title: '课件内嵌视频', url: 'https://embed.example.com/lecture88/frame.m3u8', mimeType: 'application/vnd.apple.mpegurl', source: 'iframe.embed', score: 72,
+          kind: 'embed', quality: '720P', playbackMedia: DEMO_MEDIA.lecture, durationMs: 612000 }
       ],
       chips: ['HLS 流', '公开课', '已嗅探到视频']
     },
@@ -62,28 +71,40 @@
       media: DEMO_MEDIA.ocean, mimeType: 'video/webm', format: 'webm',
       theme: 'city', drm: false, hasVideo: true,
       candidates: [
-        { url: 'https://cdn.example.com/clip7/4k.webm', mimeType: 'video/webm', source: 'video.currentSrc', score: 90 }
+        { title: '城市漫游 · 4K 短片', url: 'https://cdn.example.com/clip7/4k.webm', mimeType: 'video/webm', source: 'video.currentSrc', score: 90,
+          kind: 'page', quality: '4K', playbackMedia: DEMO_MEDIA.ocean, durationMs: 520000 },
+        { title: '内嵌片段 · WebM', url: 'https://embed.example.com/clip7/clip.webm', mimeType: 'video/webm', source: 'iframe.embed', score: 68,
+          kind: 'embed', quality: '1080P', playbackMedia: DEMO_MEDIA.ocean, durationMs: 520000 }
       ],
       chips: ['WebM / VP9', 'iOS 降级网页播放']
     },
     protected1: {
       id: 'protected1', url: 'm.example.com/protected/1', host: 'm.example.com',
       title: '院线电影 · 会员专享', subtitle: '受版权保护内容',
-      desc: '检测到 EME requestMediaKeySystemAccess 与清单加密标记，按 PRD 判定为不可接管；浏览与收藏仍然可用。',
+      desc: '检测到 EME requestMediaKeySystemAccess 与清单加密标记，正片按 PRD 判定为不可接管且置灰；同页的官方预告片不受影响，仍可单独选择播放。',
       durationMs: 5400000, defaultPositionMs: 0, defaultRate: 1.0,
       media: DEMO_MEDIA.lecture, mimeType: 'application/dash+xml', format: 'drm',
       theme: 'protected', drm: true, hasVideo: true,
-      candidates: [{ url: 'https://drm.example.com/manifest.mpd', mimeType: 'application/dash+xml', source: 'eme.detected', score: 0 }],
-      chips: ['EME / DRM', '接管入口已置灰']
+      candidates: [
+        { title: '院线电影 · 会员专享', url: 'https://drm.example.com/manifest.mpd', mimeType: 'application/dash+xml', source: 'eme.detected', score: 0,
+          kind: 'page', quality: '4K', playbackMedia: DEMO_MEDIA.lecture, durationMs: 5400000,
+          locked: true, lockReason: 'EME / DRM 加密，仅支持网页内播放' },
+        { title: '官方预告片', url: 'https://cdn.example.com/protected/1/trailer.mp4', mimeType: 'video/mp4', source: 'video.source', score: 66,
+          kind: 'direct', quality: '1080P', playbackMedia: DEMO_MEDIA.ocean, durationMs: 88000 }
+      ],
+      chips: ['EME / DRM', '预告片可接管']
     },
     article42: {
       id: 'article42', url: 'm.example.com/article/42', host: 'm.example.com',
-      title: '深海纪录片的拍摄手记', subtitle: '图文 · 无视频',
-      desc: '页面中没有 video 标签、blob / MSE 关联或 m3u8 / mp4 资源。按 PRD「页面无视频：不出现接管入口，安静降级，不做任何弹窗打扰」。',
+      title: '深海纪录片的拍摄手记', subtitle: '图文 · 内嵌视频',
+      desc: '页面正文是图文，但正文中内嵌了一段播放器视频。新逻辑会把内嵌视频也作为一路候选列进清单，可以单独选择播放。',
       durationMs: 0, defaultPositionMs: 0, defaultRate: 1.0,
       media: null, mimeType: null, format: 'none',
       theme: 'article', drm: false, hasVideo: false,
-      candidates: [], chips: ['图文页', '未命中嗅探']
+      candidates: [
+        { title: '拍摄花絮（内嵌播放器）', url: 'https://player.example.com/embed/article42/bts.m3u8', mimeType: 'application/vnd.apple.mpegurl', source: 'iframe.embed', score: 72,
+          kind: 'embed', quality: '720P', playbackMedia: DEMO_MEDIA.ocean, durationMs: 154000 }
+      ], chips: ['图文页', '内嵌视频']
     }
   };
 

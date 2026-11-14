@@ -44,42 +44,52 @@
     const rules = global.WebCastConfig ? global.WebCastConfig.getRules() : D.DEFAULT_RULES;
     const settings = S.getSettings();
 
-    // 1) EME / 加密事件前置：命中即不可接管，降级网页播放
-    if (page.drm || (page.candidates || []).some(function (c) { return /eme|drm/i.test(c.source); })) {
-      return { status: 'DrBlocked', candidates: [], defaultCandidate: null,
-        reason: '该内容受版权保护', stage: 'eme.detected', report: message('drmDetected', { reason: 'EME/加密清单' }) };
-    }
     message('scanProgress', { stage: 'dom.video' });
 
-    // 2) 多通道候选采集：video 标签 / source 子节点 / 资源时序 / blob+MSE / iframe
+    // 1) 多通道候选采集：页面内 video / 内嵌 iframe / 直链 / blob+MSE
     const collected = [];
     (page.candidates || []).forEach(function (c) {
       collected.push(Object.assign({ via: 'dom-scan' }, c));
     });
-    if (page.hasVideo && page.media) {
-      collected.push({ url: page.media, mimeType: 'video/mp4', source: 'video.currentSrc', score: 99, via: 'dom-video' });
+    // 兼容只声明了 media、没有候选明细的页面
+    if (!collected.length && page.media) {
+      collected.push({ title: page.title, url: page.media, mimeType: page.mimeType || 'video/mp4',
+        source: 'video.currentSrc', score: 99, kind: 'page', quality: '1080P',
+        playbackMedia: page.media, durationMs: page.durationMs, via: 'dom-video' });
     }
     message('scanProgress', { stage: 'resourceTiming' });
 
-    const candidates = dedupe(collected).map(function (c) { return Object.assign(c, { points: scoreCandidate(c, rules) }); })
-      .sort(function (a, b) { return b.points - a.points; });
+    // 2) 去重打分；DRM / EME 只锁定单条候选，不影响同页其它视频
+    //    清单保持页面原始顺序（页面自己的主次才是用户认知顺序），得分仅用于遥测与默认项兜底
+    const candidates = dedupe(collected).map(function (c) {
+      const locked = !!(c.locked || c.drm || /eme|drm/i.test(String(c.source || '')));
+      return Object.assign({}, c, { locked: locked, points: locked ? 0 : scoreCandidate(c, rules) });
+    });
 
     // 3) 页面无视频：安静降级，不出现任何入口
-    if (!page.hasVideo || candidates.length === 0) {
+    if (candidates.length === 0) {
       return { status: 'NotDetected', candidates: [], defaultCandidate: null,
         stage: 'notDetected', report: message('scanProgress', { stage: 'NotDetected' }) };
     }
 
-    // 4) 格式兼容矩阵：iOS + WebM 降级为网页内播放
-    const webmOnly = candidates.every(function (c) { return /webm/i.test(c.mimeType) || /\.webm/i.test(c.url); });
+    const playable = candidates.filter(function (c) { return !c.locked; });
+
+    // 4) 全部不可接管：受版权保护
+    if (playable.length === 0) {
+      return { status: 'DrBlocked', candidates: candidates, defaultCandidate: null,
+        reason: '该内容受版权保护', stage: 'eme.detected', report: message('drmDetected', { reason: 'EME/加密清单' }) };
+    }
+
+    // 5) 格式兼容矩阵：iOS + 全部可接管源为 WebM，降级为网页内播放
+    const webmOnly = playable.every(function (c) { return /webm/i.test(c.mimeType) || /\.webm/i.test(c.url); });
     if (webmOnly && settings.platform === 'ios' && !opts.ignoreWebmFallback) {
-      return { status: 'WebmFallback', candidates: candidates, defaultCandidate: candidates[0],
+      return { status: 'WebmFallback', candidates: candidates, defaultCandidate: playable[0],
         reason: 'iOS 的 AVPlayer 不原生支持 WebM，已降级为网页内播放', stage: 'formatFallback',
         report: message('mediaDetected', { candidates: candidates.length, fallback: 'webm-ios' }) };
     }
 
-    return { status: 'Detected', candidates: candidates, defaultCandidate: candidates[0],
-      stage: 'detected', report: message('mediaDetected', {
+    return { status: 'Detected', candidates: candidates, defaultCandidate: playable[0],
+      playableCount: playable.length, stage: 'detected', report: message('mediaDetected', {
         candidates: candidates.map(function (c) { return { source: c.source, mimeType: c.mimeType, points: c.points }; }),
         pageMeta: { title: page.title, host: page.host }, ts: Date.now()
       }) };

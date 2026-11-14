@@ -1,0 +1,307 @@
+{
+  "name": "WebCast 演示数据",
+  "version": "2026.11.13.1",
+  "source": "js/defaults.js DEMO_PAGES",
+  "summary": {
+    "pages": 5,
+    "videos": 12,
+    "byKind": {
+      "page": 4,
+      "direct": 3,
+      "embed": 4,
+      "mse": 1
+    },
+    "byFormat": {
+      "MP4": 5,
+      "HLS": 4,
+      "WebM": 2,
+      "DASH": 1
+    }
+  },
+  "pages": [
+    {
+      "id": "ep1024",
+      "url": "m.example.com/ep/1024",
+      "host": "m.example.com",
+      "title": "《深海》第 12 集",
+      "subtitle": "第 12 集 完整版",
+      "desc": "第 12 集 完整版 · 点击播放器入口，即可快进、后退与倍速播放，进度会自动记住。",
+      "theme": "ocean",
+      "drm": false,
+      "hasVideo": true,
+      "durationMs": 2730000,
+      "chips": [
+        "网页内播放",
+        "1080P",
+        "已嗅探到视频"
+      ],
+      "videos": [
+        {
+          "index": 1,
+          "id": "ep1024-1",
+          "title": "正片 · 1080P",
+          "url": "https://m.example.com/media/ep1024/1080p.mp4",
+          "mimeType": "video/mp4",
+          "format": "MP4",
+          "kind": "page",
+          "quality": "1080P",
+          "durationMs": 2730000,
+          "source": "video.currentSrc",
+          "score": 96,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        },
+        {
+          "index": 2,
+          "id": "ep1024-2",
+          "title": "正片 · 720P 备份",
+          "url": "https://cdn.example.com/hls/ep1024/720p.mp4",
+          "mimeType": "video/mp4",
+          "format": "MP4",
+          "kind": "direct",
+          "quality": "720P",
+          "durationMs": 2730000,
+          "source": "video.source",
+          "score": 84,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        },
+        {
+          "index": 3,
+          "id": "ep1024-3",
+          "title": "内嵌播放器 · 预告片",
+          "url": "https://player.example.com/embed/ep1024/preview.m3u8",
+          "mimeType": "application/vnd.apple.mpegurl",
+          "format": "HLS",
+          "kind": "embed",
+          "quality": "720P",
+          "durationMs": 96000,
+          "source": "iframe.embed",
+          "score": 76,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        },
+        {
+          "index": 4,
+          "id": "ep1024-4",
+          "title": "MSE 解析备份流",
+          "url": "blob:https://m.example.com/9a31-4f0c",
+          "mimeType": "video/mp4",
+          "format": "MP4",
+          "kind": "mse",
+          "quality": "自动",
+          "durationMs": 2730000,
+          "source": "mse.blob",
+          "score": 61,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        }
+      ]
+    },
+    {
+      "id": "class88",
+      "url": "m.example.com/class/88",
+      "host": "m.example.com",
+      "title": "现代物理学导论 · 第 3 讲",
+      "subtitle": "公开课 · 第 3 讲",
+      "desc": "公开课完整录像 · 接管后支持 0.5–2.0 倍速与精确回到某一句话再听一遍，倍速按站点独立记忆。",
+      "theme": "lecture",
+      "drm": false,
+      "hasVideo": true,
+      "durationMs": 1935000,
+      "chips": [
+        "HLS 流",
+        "公开课",
+        "已嗅探到视频"
+      ],
+      "videos": [
+        {
+          "index": 1,
+          "id": "class88-1",
+          "title": "现代物理学导论 · 第 3 讲",
+          "url": "https://vod.example.com/lecture88/index.m3u8",
+          "mimeType": "application/vnd.apple.mpegurl",
+          "format": "HLS",
+          "kind": "page",
+          "quality": "1080P",
+          "durationMs": 1935000,
+          "source": "resourceTiming",
+          "score": 94,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/sintel.mp4"
+        },
+        {
+          "index": 2,
+          "id": "class88-2",
+          "title": "第 3 讲 · 720P 备份",
+          "url": "https://vod.example.com/lecture88/720p.mp4",
+          "mimeType": "video/mp4",
+          "format": "MP4",
+          "kind": "direct",
+          "quality": "720P",
+          "durationMs": 1935000,
+          "source": "video.source",
+          "score": 78,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/sintel.mp4"
+        },
+        {
+          "index": 3,
+          "id": "class88-3",
+          "title": "课件内嵌视频",
+          "url": "https://embed.example.com/lecture88/frame.m3u8",
+          "mimeType": "application/vnd.apple.mpegurl",
+          "format": "HLS",
+          "kind": "embed",
+          "quality": "720P",
+          "durationMs": 612000,
+          "source": "iframe.embed",
+          "score": 72,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/sintel.mp4"
+        }
+      ]
+    },
+    {
+      "id": "clip7",
+      "url": "m.example.com/clip/7",
+      "host": "m.example.com",
+      "title": "城市漫游 · 4K 短片",
+      "subtitle": "短片 · WebM 源",
+      "desc": "该页面仅提供 WebM / VP9 源。按设计文档 3.9，iOS 的 AVPlayer 不原生支持 WebM，V1.0 降级为网页内播放。",
+      "theme": "city",
+      "drm": false,
+      "hasVideo": true,
+      "durationMs": 520000,
+      "chips": [
+        "WebM / VP9",
+        "iOS 降级网页播放"
+      ],
+      "videos": [
+        {
+          "index": 1,
+          "id": "clip7-1",
+          "title": "城市漫游 · 4K 短片",
+          "url": "https://cdn.example.com/clip7/4k.webm",
+          "mimeType": "video/webm",
+          "format": "WebM",
+          "kind": "page",
+          "quality": "4K",
+          "durationMs": 520000,
+          "source": "video.currentSrc",
+          "score": 90,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        },
+        {
+          "index": 2,
+          "id": "clip7-2",
+          "title": "内嵌片段 · WebM",
+          "url": "https://embed.example.com/clip7/clip.webm",
+          "mimeType": "video/webm",
+          "format": "WebM",
+          "kind": "embed",
+          "quality": "1080P",
+          "durationMs": 520000,
+          "source": "iframe.embed",
+          "score": 68,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        }
+      ]
+    },
+    {
+      "id": "protected1",
+      "url": "m.example.com/protected/1",
+      "host": "m.example.com",
+      "title": "院线电影 · 会员专享",
+      "subtitle": "受版权保护内容",
+      "desc": "检测到 EME requestMediaKeySystemAccess 与清单加密标记，正片按 PRD 判定为不可接管且置灰；同页的官方预告片不受影响，仍可单独选择播放。",
+      "theme": "protected",
+      "drm": true,
+      "hasVideo": true,
+      "durationMs": 5400000,
+      "chips": [
+        "EME / DRM",
+        "预告片可接管"
+      ],
+      "videos": [
+        {
+          "index": 1,
+          "id": "protected1-1",
+          "title": "院线电影 · 会员专享",
+          "url": "https://drm.example.com/manifest.mpd",
+          "mimeType": "application/dash+xml",
+          "format": "DASH",
+          "kind": "page",
+          "quality": "4K",
+          "durationMs": 5400000,
+          "source": "eme.detected",
+          "score": 0,
+          "locked": true,
+          "lockReason": "EME / DRM 加密，仅支持网页内播放",
+          "playbackMedia": "assets/sintel.mp4"
+        },
+        {
+          "index": 2,
+          "id": "protected1-2",
+          "title": "官方预告片",
+          "url": "https://cdn.example.com/protected/1/trailer.mp4",
+          "mimeType": "video/mp4",
+          "format": "MP4",
+          "kind": "direct",
+          "quality": "1080P",
+          "durationMs": 88000,
+          "source": "video.source",
+          "score": 66,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        }
+      ]
+    },
+    {
+      "id": "article42",
+      "url": "m.example.com/article/42",
+      "host": "m.example.com",
+      "title": "深海纪录片的拍摄手记",
+      "subtitle": "图文 · 内嵌视频",
+      "desc": "页面正文是图文，但正文中内嵌了一段播放器视频。新逻辑会把内嵌视频也作为一路候选列进清单，可以单独选择播放。",
+      "theme": "article",
+      "drm": false,
+      "hasVideo": false,
+      "durationMs": 0,
+      "chips": [
+        "图文页",
+        "内嵌视频"
+      ],
+      "videos": [
+        {
+          "index": 1,
+          "id": "article42-1",
+          "title": "拍摄花絮（内嵌播放器）",
+          "url": "https://player.example.com/embed/article42/bts.m3u8",
+          "mimeType": "application/vnd.apple.mpegurl",
+          "format": "HLS",
+          "kind": "embed",
+          "quality": "720P",
+          "durationMs": 154000,
+          "source": "iframe.embed",
+          "score": 72,
+          "locked": false,
+          "lockReason": null,
+          "playbackMedia": "assets/flower.mp4"
+        }
+      ]
+    }
+  ]
+}

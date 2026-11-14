@@ -22,6 +22,7 @@
   let navStack = [], navIndex = -1, rescanTimers = [], continueHidden = false;
   let autoHideTimer = 0, toastTimer = 0, hudTimer = 0, resumeTimer = 0;
   let editingSites = false, sitesDragIndex = -1;
+  let videoFilter = 'all', videoListExpanded = false;
   const tap = { count: 0, side: null, timer: 0, combo: 0, lastComboTs: 0 };
   let gesture = null, seekbarDrag = null, backLongTimer = 0;
 
@@ -109,6 +110,19 @@
     openBrowser(r.page);
   }
 
+  function openRealBrowser(raw) {
+    const value = String(raw || '').trim();
+    if (!value) return;
+    const normalized = D.normalizeUrl(value);
+    const target = normalized.ok ? normalized.url : 'https://duckduckgo.com/?q=' + encodeURIComponent(value);
+    const bridge = global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.WebCastBrowser;
+    if (!bridge || typeof bridge.open !== 'function') {
+      toast('真实网页浏览需要安装 iOS WebView 桥接');
+      return;
+    }
+    bridge.open({ url: target }).catch(function () { toast('网页打开失败，请检查网络后重试'); });
+  }
+
   /* ============================ 首页渲染 ============================ */
   function renderSites() {
     const grid = $('siteGrid'); grid.innerHTML = '';
@@ -171,6 +185,7 @@
   function openBrowser(page) {
     closeAllSheets();
     currentPage = page; sniffResult = null;
+    videoFilter = 'all'; videoListExpanded = false;
     Sniffer.newSession();
     clearRescanTimers();
     showScreen('browser');
@@ -248,26 +263,83 @@
       });
     }
   }
+  const VIDEO_KIND_LABEL = { page: '页面内', embed: '内嵌', direct: '直链', mse: 'MSE' };
+  const VIDEO_FILTERS = [['all', '全部'], ['page', '页面内'], ['embed', '内嵌'], ['direct', '直链'], ['mse', 'MSE']];
+
+  function videoFormat(c) {
+    const s = String(c.mimeType || '') + ' ' + String(c.url || '');
+    if (/mpegurl|\.m3u8/i.test(s)) return 'HLS';
+    if (/webm/i.test(s)) return 'WebM';
+    if (/dash|\.mpd/i.test(s)) return 'DASH';
+    return 'MP4';
+  }
+
+  // 视频清单：把嗅探到的全部候选（页面内 / 内嵌 iframe / 直链 / MSE）列出来供选择
   function renderTakeover(result) {
     const slot = $('takeoverSlot'); slot.innerHTML = '';
-    if (!result || result.status === 'NotDetected') return; // 未命中不出现任何入口
-    if (result.status === 'DrBlocked' || result.status === 'WebmFallback') {
-      const note = document.createElement('div');
-      note.className = 'takeover-note'; note.textContent = result.reason;
-      const fab = document.createElement('button');
-      fab.className = 'takeover-fab disabled'; fab.textContent = '无法接管';
-      fab.onclick = function () { toast(result.reason); };
-      slot.appendChild(note); slot.appendChild(fab); return;
+    if (!result) return;
+    if (result.status === 'NotDetected') {
+      const empty = document.createElement('div');
+      empty.className = 'video-empty';
+      empty.textContent = '未发现可播放的视频 · 页面内没有 video / m3u8 / mp4 资源';
+      slot.appendChild(empty);
+      return;
     }
-    const note = document.createElement('div');
-    note.className = 'takeover-note';
-    note.textContent = '命中 ' + result.candidates.length + ' 个候选 · 默认 ' +
-      (/\.m3u8/i.test(result.defaultCandidate.url) ? 'HLS' : /\.webm/i.test(result.defaultCandidate.url) ? 'WebM' : 'MP4') + ' 源';
-    const fab = document.createElement('button');
-    fab.className = 'takeover-fab';
-    fab.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5Z"/></svg>用播放器打开';
-    fab.onclick = openPlayer;
-    slot.appendChild(note); slot.appendChild(fab);
+
+    const all = result.candidates || [];
+    const canPlay = result.status === 'Detected';
+    const shown = all.filter(function (c) { return videoFilter === 'all' || c.kind === videoFilter; });
+    const visible = videoListExpanded ? shown : shown.slice(0, 3);
+
+    const panel = document.createElement('div'); panel.className = 'video-panel';
+    const head = document.createElement('div'); head.className = 'video-panel-head';
+    head.innerHTML = '<span class="video-panel-title">视频清单</span><span class="video-panel-count">共 ' +
+      all.length + ' 个' + (canPlay ? '' : ' · 当前不可接管') + (currentPage && currentPage.custom ? ' · 示例数据' : '') + '</span>';
+    panel.appendChild(head);
+
+    const filters = document.createElement('div'); filters.className = 'video-filters';
+    VIDEO_FILTERS.forEach(function (f) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vfilter' + (videoFilter === f[0] ? ' active' : '');
+      b.textContent = f[1];
+      b.onclick = function () { videoFilter = f[0]; videoListExpanded = false; renderTakeover(result); };
+      filters.appendChild(b);
+    });
+    panel.appendChild(filters);
+
+    const list = document.createElement('div'); list.className = 'video-list';
+    if (!visible.length) {
+      const e = document.createElement('div'); e.className = 'video-empty small'; e.textContent = '该来源下没有视频';
+      list.appendChild(e);
+    }
+    visible.forEach(function (c) {
+      const locked = !!c.locked || !canPlay;
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'video-row' + (locked ? ' locked' : '');
+      row.innerHTML = '<span class="video-row-main">' +
+        '<span class="video-row-title">' + esc(c.title || '未命名视频') + '</span>' +
+        '<span class="video-row-meta">' + videoFormat(c) + ' · ' + esc(c.quality || '未知') + ' · ' +
+        (VIDEO_KIND_LABEL[c.kind] || '其他') + '</span></span>' +
+        '<span class="video-row-state">' + (c.locked ? '不可接管' : (canPlay ? '可播放' : '需网页内播放')) + '</span>';
+      row.onclick = function () {
+        if (c.locked) { toast(c.lockReason || '该视频受版权保护，仅支持网页内播放'); return; }
+        if (!canPlay) { toast(result.reason || '当前环境无法接管该视频'); return; }
+        openPlayer(c);
+      };
+      list.appendChild(row);
+    });
+    panel.appendChild(list);
+
+    if (shown.length > 3) {
+      const more = document.createElement('button');
+      more.type = 'button'; more.className = 'video-more';
+      more.textContent = videoListExpanded ? '收起' : '展开全部（' + shown.length + '）';
+      more.onclick = function () { videoListExpanded = !videoListExpanded; renderTakeover(result); };
+      panel.appendChild(more);
+    }
+    slot.appendChild(panel);
   }
   function renderNavButtons() {
     $('navBackBtn').classList.toggle('disabled', navIndex <= 0);
@@ -283,13 +355,23 @@
   }
 
   /* ============================ 03 播放页 ============================ */
-  function openPlayer() {
+  // video 为空时回落到嗅探结果里的默认候选，兼容演示深链
+  function openPlayer(video) {
     if (!currentPage || !sniffResult || sniffResult.status !== 'Detected') {
       toast('当前页面没有可接管的媒体源'); return;
     }
+    const picked = video || sniffResult.defaultCandidate;
+    if (!picked || picked.locked) { toast('该视频源不可接管'); return; }
+    // 用选中项覆盖页面级字段：标题、时长、演示媒体都跟随具体视频
+    const playPage = Object.assign({}, currentPage, {
+      media: picked.playbackMedia || currentPage.media,
+      durationMs: picked.durationMs || currentPage.durationMs,
+      title: picked.title || currentPage.title,
+      candidates: [picked]
+    });
     Sniffer.pauseAllVideos();
     const pv = $('pageVideo'); if (pv) pv.pause();
-    P.prepare(currentPage);
+    P.prepare(playPage);
     closeAllSheets();
     showScreen('player');
     $('networkError').hidden = true; $('buffering').hidden = true;
@@ -300,6 +382,15 @@
     resetAutoHide();
     S.recordEvent('takeover_success', 'na');
     if (S.getSettings().offlineMode) P.pause();
+  }
+  function playNativeSelection(item) {
+    const media = item && item.url;
+    if (!media || !/^https?:\/\//i.test(media)) { toast('该网页视频暂不支持接管，请在原网页播放'); return; }
+    const host = (function () { try { return new URL(item.pageURL).host; } catch (e) { return '网页视频'; } })();
+    currentPage = { id: 'web-' + host, host: host, url: item.pageURL, title: item.title || '网页视频',
+      durationMs: Math.max(0, Number(item.duration) * 1000), media: media, defaultRate: 1, defaultPositionMs: 0 };
+    sniffResult = { status: 'Detected', candidates: [{ title: currentPage.title, url: media, playbackMedia: media }], defaultCandidate: { title: currentPage.title, url: media, playbackMedia: media } };
+    openPlayer(sniffResult.defaultCandidate);
   }
   function exitPlayer() {
     P.stop(true);
@@ -329,7 +420,7 @@
     const pct = s.durationMs ? (s.positionMs / s.durationMs * 100) : 0;
     $('seekbarFill').style.width = pct + '%';
     $('seekbarKnob').style.left = pct + '%';
-    $('playerTitle').textContent = currentPage ? currentPage.title : '';
+    $('playerTitle').textContent = (P.state.page && P.state.page.title) || (currentPage ? currentPage.title : '');
     $('playIcon').hidden = s.playing; $('pauseIcon').hidden = !s.playing;
   }
   function updateRateLabels() {
@@ -683,6 +774,10 @@
 
     // 浏览页
     $('browserBackBtn').onclick = function () { openTab('home'); renderContinue(); };
+    $('browserSearchForm').onsubmit = function (e) {
+      e.preventDefault();
+      openRealBrowser($('browserSearchInput').value);
+    };
     $('browserMoreBtn').onclick = openBrowserMenu;
     $('navMenuBtn').onclick = openBrowserMenu;
     $('navBackBtn').onclick = function () { navigate(-1); };
@@ -850,6 +945,10 @@
     renderNavButtons();
     updateRateLabels();
     await C.init();
+    const nativeBrowser = global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.WebCastBrowser;
+    if (nativeBrowser && nativeBrowser.addListener) {
+      nativeBrowser.addListener('mediaSelected', function (event) { playNativeSelection(event); });
+    }
     updateBackendBadge();
     const params = new URLSearchParams(location.search);
     if (params.has('preview')) S.acceptCompliance();
