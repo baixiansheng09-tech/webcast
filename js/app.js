@@ -103,11 +103,21 @@
     return { page: custom, norm: norm, mapped: true };
   }
   function openByInput(raw) {
-    const r = resolvePage(raw);
-    if (r.error) { const e = $('urlError'); e.textContent = r.error; e.hidden = false; return; }
+    const query = String(raw || '').trim();
+    if (!query) { const e = $('urlError'); e.textContent = '请输入网址或搜索内容'; e.hidden = false; return; }
+    const norm = D.normalizeUrl(query);
+    if (!norm.ok) {
+      const target = 'https://duckduckgo.com/?q=' + encodeURIComponent(query);
+      global.open(target, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    const demo = Object.values(D.DEMO_PAGES).find(function (page) { return page.url === norm.display; });
+    if (!demo) {
+      global.open(norm.url, '_blank', 'noopener,noreferrer');
+      return;
+    }
     $('urlError').hidden = true;
-    if (r.mapped) toast('演示原型：自定义网址已映射到内置示例页面');
-    openBrowser(r.page);
+    openBrowser(demo);
   }
 
   function openRealBrowser(raw) {
@@ -115,12 +125,8 @@
     if (!value) return;
     const normalized = D.normalizeUrl(value);
     const target = normalized.ok ? normalized.url : 'https://duckduckgo.com/?q=' + encodeURIComponent(value);
-    const bridge = global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.WebCastBrowser;
-    if (!bridge || typeof bridge.open !== 'function') {
-      toast('真实网页浏览需要安装 iOS WebView 桥接');
-      return;
-    }
-    bridge.open({ url: target }).catch(function () { toast('网页打开失败，请检查网络后重试'); });
+    const opened = global.open(target, '_blank', 'noopener,noreferrer');
+    if (!opened) toast('浏览器拦截了新窗口，请允许此站点打开标签页');
   }
 
   /* ============================ 首页渲染 ============================ */
@@ -189,7 +195,8 @@
     Sniffer.newSession();
     clearRescanTimers();
     showScreen('browser');
-    $('addrText').textContent = page.url;
+    const searchInput = $('browserSearchInput');
+    if (searchInput) searchInput.value = page.url;
     $('webviewInner').innerHTML = '';
     $('takeoverSlot').innerHTML = '';
     $('webviewLoading').classList.remove('hide');
@@ -202,10 +209,15 @@
     const delay = S.getSettings().offlineMode ? 260 : 460;
     setTimeout(function () {
       if (currentPage !== page) return;
-      renderWebview(page);
-      $('webviewLoading').classList.add('hide');
-      setTimeout(function () { $('webviewLoading').hidden = true; }, 320);
-      runSniff(page);
+      try {
+        renderWebview(page);
+        $('webviewLoading').classList.add('hide');
+        setTimeout(function () { $('webviewLoading').hidden = true; }, 320);
+        runSniff(page);
+      } catch (error) {
+        console.error('[WebCast] 浏览页渲染失败', error);
+        $('webviewLoading').textContent = '页面加载失败，请刷新重试';
+      }
     }, delay);
   }
   function clearRescanTimers() { rescanTimers.forEach(clearTimeout); rescanTimers = []; }
@@ -945,10 +957,6 @@
     renderNavButtons();
     updateRateLabels();
     await C.init();
-    const nativeBrowser = global.Capacitor && global.Capacitor.Plugins && global.Capacitor.Plugins.WebCastBrowser;
-    if (nativeBrowser && nativeBrowser.addListener) {
-      nativeBrowser.addListener('mediaSelected', function (event) { playNativeSelection(event); });
-    }
     updateBackendBadge();
     const params = new URLSearchParams(location.search);
     if (params.has('preview')) S.acceptCompliance();

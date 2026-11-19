@@ -2,23 +2,10 @@
   "name": "webcast-player",
   "version": "1.0.0",
   "private": true,
-  "description": "WebCast 网页视频播放器 — 高保真原型与双端原生壳",
+  "description": "WebCast 浏览器视频搜索与控制工具",
   "scripts": {
     "serve": "node server.mjs",
     "start": "node server.mjs",
-    "serve:local": "HOST=127.0.0.1 node server.mjs",
-    "prepare:native": "node prepare-native.mjs && cap sync",
-    "android": "npm run prepare:native && cap run android",
-    "ios": "npm run prepare:native && cap open ios",
-    "add:android": "npm run prepare:native && cap add android",
-    "add:ios": "npm run prepare:native && cap add ios"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "6.2.3"
-  },
-  "dependencies": {
-    "@capacitor/core": "6.2.3",
-    "@capacitor/android": "6.2.3",
-    "@capacitor/ios": "6.2.3"
+    "serve:local": "HOST=127.0.0.1 node server.mjs"
   }
 }
